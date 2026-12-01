@@ -1,5 +1,5 @@
 import type { IDataObject, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
-import { NodeOperationError, sleep } from 'n8n-workflow';
+import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 import { buildPeopleFilters, savedSearchFilters } from '../shared/filters';
 import { locatorValue } from '../shared/locators';
 import { argorantRequest } from '../shared/transport';
@@ -102,3 +102,46 @@ export function collectAcrossItems(
 }
 
 export const pairedFrom = (indices: number[]) => [...new Set(indices)].map((item) => ({ item }));
+
+/** API errors keep their message and fix; anything else becomes a NodeOperationError. Adds the failing item. */
+export function asNodeError(
+	ctx: IExecuteFunctions,
+	caught: unknown,
+	itemIndex?: number,
+): NodeApiError | NodeOperationError {
+	if (caught instanceof NodeApiError || caught instanceof NodeOperationError) {
+		if (itemIndex !== undefined) {
+			caught.context = { ...(caught.context ?? {}), itemIndex } as IDataObject;
+		}
+		return caught;
+	}
+	return new NodeOperationError(ctx.getNode(), caught as Error, itemIndex !== undefined ? { itemIndex } : {});
+}
+
+/**
+ * One input item of a bulk operation failed. With Continue On Fail the error becomes that item's own output and the
+ * other items keep their results. The row holds only `error`, so n8n's error output (On Error: Continue (using error
+ * output)) picks it up. Without Continue On Fail the node stops and names the item, as every n8n node does.
+ */
+export function failItem(
+	this: IExecuteFunctions,
+	out: INodeExecutionData[],
+	caught: unknown,
+	item: number,
+	note?: string,
+): void {
+	const error = asNodeError(this, caught, item);
+	const message = note ? `${error.message} (${note})` : error.message;
+	if (!this.continueOnFail()) {
+		error.message = message;
+		throw error;
+	}
+	out.push({ json: { error: message }, pairedItem: { item } });
+}
+
+/** The HTTP status of an Argorant API error, or undefined for anything else (network errors, our own checks). */
+export function httpStatusOf(caught: unknown): number | undefined {
+	if (!(caught instanceof NodeApiError)) return undefined;
+	const status = Number(caught.httpCode);
+	return Number.isFinite(status) && status > 0 ? status : undefined;
+}

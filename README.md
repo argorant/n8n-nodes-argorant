@@ -33,6 +33,8 @@ A first workflow that runs end to end:
 
 Every operation states its cost in the node. Lists, campaigns, mailboxes and saved searches are picked from a searchable list, by URL or by ID, so nobody has to type IDs. Every list and search has **Return All** or **Limit** and a **Simplify** switch (on: clean flat fields; off: the full answer).
 
+The people filter **Business Email Only** is off unless you turn it on. When it is on, people whose email is free mail, a home internet address, or a university, government or military address are left out. It does not check that the email is at the company's own domain.
+
 | Resource | Operation | What it does | Cost |
 |---|---|---|---|
 | Account | Get | Plan, credits available, campaign emails left this month, daily limits, key scopes | Free |
@@ -166,6 +168,7 @@ Ready workflows are in [templates](templates/README.md): from one sentence to a 
 * **Retries.** When Argorant answers busy (too many requests a minute, or a short outage), the node waits and tries again up to 5 times. Writes carry one idempotency key across tries, so a retry never does the work twice. A daily limit is not retried.
 * **Batches.** Operations that take many people (Add Leads, Add People, Remove People, Reveal, Get Phone Numbers, Write Personal Lines, Remove Leads by email) combine all input items and send them in batches.
 * **Clear errors.** Not enough credits says how many are needed, how many you have and where to add more. A missing key scope names the scope. A blocked launch lists what is missing, such as a sending mailbox or people with a valid email. Turn on **Continue On Fail** in the node settings to get the error as an item instead of stopping the workflow.
+* **One failing item costs only itself.** In **Lead > Reveal** and **Get Phone Numbers**, a company or person that fails gives an error for its own input item, and every other item keeps the people and numbers it got. With **Continue On Fail** (or **On Error: Continue (using error output)**) the error is an item with an `error` field, linked to the input item that failed. A failed batch of record IDs is tried again one record at a time, so only the item of the failing record gets the error. People you revealed before are free when you run the workflow again.
 * **Plan limits.** During the trial an account can count 500 times and preview 500 rows a day, and each key can reveal 100 people a day. Plans have no daily limit on searches and counts. Requests per minute depend on the plan; **Account > Get** shows yours.
 
 ## Compatibility
@@ -180,6 +183,7 @@ Built with the n8n community node CLI (`@n8n/node-cli` 0.55.5) and tested with n
 
 ## Version history
 
+* **0.3.2**: Lead > Reveal and Get Phone Numbers keep the results of every item when one company or person fails; the failing item gets its own error. Clearer help for Business Email Only.
 * **0.3.1**: the note about the public HTTPS address moved from the trigger form to this README and the Events field.
 * **0.3.0**: the whole outbound workflow: 54 operations across 10 resources, the Argorant Trigger with signed webhooks, safe launches with Confirm Launch, batching, retries, clear errors and workflow templates. See [CHANGELOG](CHANGELOG.md).
 * **0.2.0**: rebuilt node with Lead, List, Email, Campaign and Reply operations (never published to npm).

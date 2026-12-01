@@ -1,8 +1,8 @@
 import type { IDataObject, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
-import { NodeApiError, NodeOperationError } from 'n8n-workflow';
+import { NodeOperationError } from 'n8n-workflow';
 import { campaign, campaignBulk } from './campaigns';
 import type { BulkHandler, ItemHandler } from './helpers';
-import { isExecutionData } from './helpers';
+import { asNodeError, isExecutionData } from './helpers';
 import { blocklist, mailbox, reply } from './inbox';
 import { exportJob, list, listBulk } from './lists';
 import { account, company, email, lead, leadBulk } from './prospecting';
@@ -74,19 +74,4 @@ export async function route(this: IExecuteFunctions): Promise<INodeExecutionData
 		}
 	}
 	return [out];
-}
-
-/** API errors keep their message and fix; anything else becomes a NodeOperationError. Adds the failing item. */
-function asNodeError(
-	ctx: IExecuteFunctions,
-	caught: unknown,
-	itemIndex?: number,
-): NodeApiError | NodeOperationError {
-	if (caught instanceof NodeApiError || caught instanceof NodeOperationError) {
-		if (itemIndex !== undefined) {
-			caught.context = { ...(caught.context ?? {}), itemIndex } as IDataObject;
-		}
-		return caught;
-	}
-	return new NodeOperationError(ctx.getNode(), caught as Error, itemIndex !== undefined ? { itemIndex } : {});
 }

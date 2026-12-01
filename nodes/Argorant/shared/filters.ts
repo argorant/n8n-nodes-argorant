@@ -80,7 +80,8 @@ const PEOPLE: FilterDef[] = [
 		key: 'business_email_only',
 		label: 'Business Email Only',
 		kind: 'boolean',
-		help: "Whether to keep only people whose email is at their company's own domain",
+		help:
+			"Whether to leave out people whose email is free mail, a home internet address, or a university, government or military address. It does not check that the email is at the company's own domain.",
 	},
 	{
 		id: 'city',
