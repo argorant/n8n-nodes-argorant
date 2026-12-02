@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.2 (2026-12-01)
+
+- Lead > Reveal: when one company or person fails, only its own input item gets the error. The other items keep the people they revealed, which were already paid for. Before, the whole node failed and with Continue On Fail every item got the error, so paid results were lost.
+- Lead > Reveal by filters: when a later page fails, the people revealed on the earlier pages come back together with the error.
+- Lead > Reveal by record IDs: a failed batch of 25 is tried again one record at a time, so one bad record (for example a person on your blocklist) no longer fails the 24 others. People revealed before are free the second time. After an error that every call would get (key, credits, daily limit, outage) the node stops calling and gives the remaining items that error.
+- Lead > Get Phone Numbers: a failed batch gives the error to its own items; numbers from the other batches stay.
+- Error items hold only an `error` field and point at the failing input item, so n8n's error output (On Error: Continue (using error output)) routes them.
+- Business Email Only: the help now says what the filter does. It leaves out free mail, home internet, university, government and military addresses. It does not check that the email is at the company's own domain.
+
 ## 0.3.1 (2026-11-12)
 
 - The note about the public HTTPS address is no longer on the Argorant Trigger form. It is now in the README and in the description of the Events field.
